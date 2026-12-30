@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Christmas Zone 🎄</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(circle at top,#17245c,#060a1c 65%);color:#fff;min-height:100vh;text-align:center;padding:24px 16px}
+main{max-width:420px;margin:auto}
+h1{color:#ffd166;font-size:2rem}
+h2{margin-bottom:14px}
+.sub{opacity:.8;margin:6px 0 20px}
+.card{background:#ffffff12;border:1px solid #ffffff22;border-radius:20px;padding:22px}
+.hide{display:none}
+input{width:100%;padding:14px;margin-bottom:12px;border-radius:12px;border:0;font:inherit;text-align:right}
+button{font:inherit;cursor:pointer}
+.btn{width:100%;padding:14px;border:0;border-radius:12px;background:#ffd166;color:#111;font-weight:700;margin-top:14px}
+.btn:disabled{opacity:.5}
+.err{color:#ff8f8f;min-height:1.4em;margin-top:8px}
+.wheelbox{position:relative;max-width:360px;margin:auto}
+canvas{width:100%;display:block;transition:transform 5s cubic-bezier(.15,.7,.1,1)}
+.pin{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:34px;color:#ffd166;z-index:2;text-shadow:0 2px 4px #000}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.box{aspect-ratio:1;border-radius:16px;border:2px solid #ffd16655;background:#b3263a;color:#fff;font-size:2.4rem;padding:4px}
+.box.open{font-size:.85rem;background:#1d2a66}
+.box.win{background:#ffd166;color:#111;font-weight:700}
+.gift{font-size:1.2rem;background:#ffffff18;border-radius:12px;padding:14px;margin-bottom:10px}
+a.btn{display:block;text-decoration:none;background:#25d366;margin-bottom:12px}
+.code{font-size:1.6rem;letter-spacing:4px;color:#ffd166;direction:ltr}
+</style>
+</head>
+<body>
+<main>
+<h1>🎄 Christmas Zone</h1>
+<p class="sub">سجّل، لف العجلة، وافتح صندوق الهدية</p>
+
+<section id="s-reg" class="card">
+  <form id="form">
+    <input id="name" placeholder="الاسم" required maxlength="50" autocomplete="name">
+    <input id="phone" placeholder="رقم الموبايل (01xxxxxxxxx)" required inputmode="numeric" autocomplete="tel">
+    <button class="btn" id="go">ابدأ 🎁</button>
+    <p class="err" id="err"></p>
+    <small>بتسجيلك بتوافق إننا نتواصل معاك بخصوص العرض.</small>
+  </form>
+</section>
+
+<section id="s-wheel" class="card hide">
+  <h2>لف العجلة 🎡</h2>
+  <div class="wheelbox"><div class="pin">▼</div><canvas id="wheel" width="720" height="720"></canvas></div>
+  <p class="gift hide" id="wheelMsg" style="margin-top:14px"></p>
+  <button class="btn" id="spin">لف</button>
+</section>
+
+<section id="s-boxes" class="card hide">
+  <h2>اختار صندوق واحد 🎁</h2>
+  <div class="grid" id="grid"></div>
+  <button class="btn hide" id="next">شوف هداياك</button>
+</section>
+
+<section id="s-done" class="card hide">
+  <h2>مبروك 🎉</h2>
+  <p class="gift" id="g1"></p>
+  <p class="gift" id="g2"></p>
+  <p>كود الاستلام</p>
+  <p class="code" id="code"></p>
+  <a class="btn" id="wa" target="_blank" rel="noopener">ابعت هديتك على واتساب 📲</a>
+  <small>اضغط الزرار وبعدين ابعت الرسالة من واتساب.</small>
+</section>
+</main>
+
+<script>
+// ضع هنا لينك Google Apps Script. لو فاضي الصفحة بتشتغل تجريبي ومش بتسجل حاجة
+const API_URL = "";
+// رقم الواتساب اللي هتوصله الرسايل (بكود الدولة من غير +)
+const WHATSAPP = "201044374564";
+
+// هدايا الوضع التجريبي فقط (الهدايا الحقيقية بتتعدل من ملف Code.gs)
+const DEMO_WHEEL = ["خصم 5%","خصم 10%","خصم 15%","شهر مجاني","مج هدية","تيشيرت","سماعة","باور بانك","خصم 20%","هدية مفاجأة"];
+const DEMO_BOXES = ["خصم 25%","فلاشة","نوت بوك","كاب","شهر مجاني","مج","ميدالية","خصم 50%","سماعة"];
+
+const $ = id => document.getElementById(id);
+const show = id => ["s-reg","s-wheel","s-boxes","s-done"].forEach(s => $(s).classList.toggle("hide", s !== id));
+const rand = n => Math.floor(Math.random() * n);
+const KEY = "xmas-gift-v1";
+let data;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+
+async function register(name, phone) {
+  if (!API_URL) return { wheel: DEMO_WHEEL, boxes: DEMO_BOXES, wheelIndex: rand(DEMO_WHEEL.length), boxIndex: rand(DEMO_BOXES.length), code: "DEMO" + (1000 + rand(9000)) };
+  const res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ name, phone }) });
+  const json = await res.json();
+  if (json.error) throw new Error(json.error);
+  return json;
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const name = $("name").value.trim();
+  const phone = $("phone").value.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s/g, "");
+  if (name.length < 2) return $("err").textContent = "اكتب اسمك";
+  if (!/^01[0125]\d{8}$/.test(phone)) return $("err").textContent = "رقم الموبايل غير صحيح";
+  $("go").disabled = true; $("err").textContent = "";
+  try { data = { ...await register(name, phone), name, phone }; save(); resume(); }
+  catch { $("err").textContent = "حصلت مشكلة، حاول تاني"; }
+  $("go").disabled = false;
+};
+
+function drawWheel() {
+  const c = $("wheel").getContext("2d"), n = data.wheel.length, a = 2 * Math.PI / n;
+  const colors = ["#b3263a","#146b4a","#d99a1c","#2b4bb5"];
+  data.wheel.forEach((label, i) => {
+    const start = -Math.PI / 2 + i * a;
+    c.beginPath(); c.moveTo(360, 360); c.arc(360, 360, 355, start, start + a);
+    c.fillStyle = colors[i === n - 1 && i % 4 === 0 ? 1 : i % 4]; c.fill();
+    c.save(); c.translate(360, 360); c.rotate(start + a / 2);
+    c.fillStyle = "#fff"; c.font = "bold 28px system-ui"; c.direction = "rtl";
+    c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(label, 230, 0, 210); c.restore();
+  });
+}
+
+$("spin").onclick = () => {
+  $("spin").disabled = true;
+  const slice = 360 / data.wheel.length;
+  $("wheel").style.transform = `rotate(${360 * 6 - (data.wheelIndex + .5) * slice}deg)`;
+  setTimeout(() => {
+    data.spun = true; save();
+    $("wheelMsg").textContent = "كسبت: " + data.wheel[data.wheelIndex];
+    $("wheelMsg").classList.remove("hide");
+    $("spin").textContent = "يلا على الصناديق"; $("spin").disabled = false;
+    $("spin").onclick = () => { drawBoxes(); show("s-boxes"); };
+  }, 5100);
+};
+
+function drawBoxes() {
+  $("grid").innerHTML = "";
+  for (let i = 0; i < 9; i++) {
+    const b = document.createElement("button");
+    b.className = "box"; b.textContent = "🎁"; b.setAttribute("aria-label", "صندوق " + (i + 1));
+    b.onclick = () => openBox(i);
+    $("grid").append(b);
+  }
+}
+
+function openBox(picked) {
+  const won = data.boxes[data.boxIndex];
+  const others = data.boxes.filter((_, i) => i !== data.boxIndex).sort(() => Math.random() - .5);
+  data.opened = true; save();
+  [...$("grid").children].forEach((b, i) => {
+    b.disabled = true; b.classList.add("open");
+    if (i === picked) { b.textContent = won; b.classList.add("win"); }
+    else b.textContent = others.pop();
+  });
+  $("next").classList.remove("hide");
+}
+$("next").onclick = () => finish();
+
+function finish() {
+  $("g1").textContent = "🎡 " + data.wheel[data.wheelIndex];
+  $("g2").textContent = "🎁 " + data.boxes[data.boxIndex];
+  $("code").textContent = data.code;
+  const msg = `🎄 Christmas Zone\nالاسم: ${data.name}\nالموبايل: ${data.phone}\nهدية العجلة: ${data.wheel[data.wheelIndex]}\nهدية الصندوق: ${data.boxes[data.boxIndex]}\nكود الاستلام: ${data.code}`;
+  $("wa").href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+  show("s-done");
+}
+
+function resume() {
+  if (data.opened) return finish();
+  if (data.spun) { drawBoxes(); return show("s-boxes"); }
+  drawWheel(); show("s-wheel");
+}
+
+try { data = JSON.parse(localStorage.getItem(KEY)); } catch {}
+if (data) resume();
+</script>
+</body>
+</html>
