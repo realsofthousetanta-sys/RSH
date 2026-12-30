@@ -59,7 +59,7 @@ a.btn{display:block;text-decoration:none;background:#25d366;margin-bottom:12px}
 </section>
 
 <section id="s-done" class="card hide">
-  <h2>مبروك 🎉</h2>
+  <h2 id="title">مبروك 🎉</h2>
   <p class="gift" id="g1"></p>
   <p class="gift" id="g2"></p>
   <p>كود الاستلام</p>
@@ -76,13 +76,14 @@ const API_URL = "https://script.google.com/macros/s/AKfycby7NDH9SnxevRPl5BcV1KAE
 const WHATSAPP = "201044374564";
 
 // هدايا الوضع التجريبي فقط (الهدايا الحقيقية بتتعدل من ملف Code.gs)
-const DEMO_WHEEL = ["خصم 5%","خصم 10%","خصم 15%","شهر مجاني","مج هدية","تيشيرت","سماعة","باور بانك","خصم 20%","هدية مفاجأة"];
-const DEMO_BOXES = ["خصم 25%","فلاشة","نوت بوك","كاب","شهر مجاني","مج","ميدالية","خصم 50%","سماعة"];
+const DEMO_WHEEL = ["خصم 500 جنيه على كورس الألماني","عرض 2027","عرض البرونز بـ 1500","عرض الجولد بـ 5000","عرض ICDL بـ 1000","حظ أوفر المرة القادمة"];
+const LOSE = "حظ أوفر المرة القادمة";
+const DEMO_BOXES = DEMO_WHEEL.concat(DEMO_WHEEL.slice(0, 3));
 
 const $ = id => document.getElementById(id);
 const show = id => ["s-reg","s-wheel","s-boxes","s-done"].forEach(s => $(s).classList.toggle("hide", s !== id));
 const rand = n => Math.floor(Math.random() * n);
-const KEY = "xmas-gift-v1";
+const KEY = "xmas-gift-v2";
 let data;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
 
@@ -115,7 +116,10 @@ function drawWheel() {
     c.fillStyle = colors[i === n - 1 && i % 4 === 0 ? 1 : i % 4]; c.fill();
     c.save(); c.translate(360, 360); c.rotate(start + a / 2);
     c.fillStyle = "#fff"; c.font = "bold 28px system-ui"; c.direction = "rtl";
-    c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(label, 230, 0, 210); c.restore();
+    c.textAlign = "center"; c.textBaseline = "middle"; // العرض الطويل يتقسم على سطرين
+    const words = label.split(" "), half = Math.ceil(words.length / 2);
+    const lines = label.length > 14 ? [words.slice(0, half).join(" "), words.slice(half).join(" ")] : [label];
+    lines.forEach((t, k) => c.fillText(t, 220, (k - (lines.length - 1) / 2) * 34, 230)); c.restore();
   });
 }
 
@@ -125,7 +129,8 @@ $("spin").onclick = () => {
   $("wheel").style.transform = `rotate(${360 * 6 - (data.wheelIndex + .5) * slice}deg)`;
   setTimeout(() => {
     data.spun = true; save();
-    $("wheelMsg").textContent = "كسبت: " + data.wheel[data.wheelIndex];
+    const got = data.wheel[data.wheelIndex];
+    $("wheelMsg").textContent = got === LOSE ? got : "كسبت: " + got;
     $("wheelMsg").classList.remove("hide");
     $("spin").textContent = "يلا على الصناديق"; $("spin").disabled = false;
     $("spin").onclick = () => { drawBoxes(); show("s-boxes"); };
@@ -161,6 +166,7 @@ function finish() {
   $("code").textContent = data.code;
   const msg = `🎄 Christmas Zone\nالاسم: ${data.name}\nالموبايل: ${data.phone}\nهدية العجلة: ${data.wheel[data.wheelIndex]}\nهدية الصندوق: ${data.boxes[data.boxIndex]}\nكود الاستلام: ${data.code}`;
   $("wa").href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
+  if (data.wheel[data.wheelIndex] === LOSE && data.boxes[data.boxIndex] === LOSE) $("title").textContent = LOSE;
   show("s-done");
 }
 
