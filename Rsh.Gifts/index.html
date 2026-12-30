@@ -4,36 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Christmas Zone 🎄</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(circle at top,#17245c,#060a1c 65%);color:#fff;min-height:100vh;text-align:center;padding:24px 16px}
-main{max-width:420px;margin:auto}
-h1{color:#ffd166;font-size:2rem}
-h2{margin-bottom:14px}
-.sub{opacity:.8;margin:6px 0 20px}
-.card{background:#ffffff12;border:1px solid #ffffff22;border-radius:20px;padding:22px}
-.hide{display:none}
-input{width:100%;padding:14px;margin-bottom:12px;border-radius:12px;border:0;font:inherit;text-align:right}
-button{font:inherit;cursor:pointer}
-.btn{width:100%;padding:14px;border:0;border-radius:12px;background:#ffd166;color:#111;font-weight:700;margin-top:14px}
-.btn:disabled{opacity:.5}
-.err{color:#ff8f8f;min-height:1.4em;margin-top:8px}
-.wheelbox{position:relative;max-width:360px;margin:auto}
-canvas{width:100%;display:block;transition:transform 5s cubic-bezier(.15,.7,.1,1)}
-.pin{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:34px;color:#ffd166;z-index:2;text-shadow:0 2px 4px #000}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.box{aspect-ratio:1;border-radius:16px;border:2px solid #ffd16655;background:#b3263a;color:#fff;font-size:2.4rem;padding:4px}
-.box.open{font-size:.85rem;background:#1d2a66}
-.box.win{background:#ffd166;color:#111;font-weight:700}
-.gift{font-size:1.2rem;background:#ffffff18;border-radius:12px;padding:14px;margin-bottom:10px}
-a.btn{display:block;text-decoration:none;background:#25d366;margin-bottom:12px}
-.code{font-size:1.6rem;letter-spacing:4px;color:#ffd166;direction:ltr}
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Great+Vibes&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
 </head>
 <body>
+<div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="snow" aria-hidden="true"></div>
 <main>
-<h1>🎄 Christmas Zone</h1>
-<p class="sub">سجّل، لف العجلة، وافتح صندوق الهدية</p>
+<img class="logo" src="logo.png" alt="Real Soft House" onerror="this.remove()">
+<p class="brand">REAL SOFT HOUSE · CHRISTMAS EXPERIENCE</p>
+<header class="hero">
+<svg class="garland" viewBox="0 0 360 96" aria-hidden="true"><path d="M10 18Q95 55 180 18Q265 55 350 18" fill="none" stroke="#2f7a55" stroke-width="12" stroke-linecap="round"/><path d="M10 18Q95 55 180 18Q265 55 350 18" fill="none" stroke="#4fa677" stroke-width="12" stroke-dasharray="3 9"/><g class="ball"><path d="M40 26v14" stroke="#d9b45b" stroke-width="1.5"/><circle cx="40" cy="48" r="9" fill="#e0b252"/><circle cx="37" cy="45" r="2.5" fill="#fff" opacity=".6"/></g><g class="ball"><path d="M85 37v28" stroke="#d9b45b" stroke-width="1.5"/><circle cx="85" cy="73" r="9" fill="#c92f45"/><circle cx="82" cy="70" r="2.5" fill="#fff" opacity=".6"/></g><g class="ball"><path d="M130 36v14" stroke="#d9b45b" stroke-width="1.5"/><circle cx="130" cy="58" r="9" fill="#e0b252"/><circle cx="127" cy="55" r="2.5" fill="#fff" opacity=".6"/></g><g class="ball"><path d="M230 36v30" stroke="#d9b45b" stroke-width="1.5"/><circle cx="230" cy="74" r="9" fill="#c92f45"/><circle cx="227" cy="71" r="2.5" fill="#fff" opacity=".6"/></g><g class="ball"><path d="M275 37v16" stroke="#d9b45b" stroke-width="1.5"/><circle cx="275" cy="61" r="9" fill="#e0b252"/><circle cx="272" cy="58" r="2.5" fill="#fff" opacity=".6"/></g><g class="ball"><path d="M320 26v26" stroke="#d9b45b" stroke-width="1.5"/><circle cx="320" cy="60" r="9" fill="#c92f45"/><circle cx="317" cy="57" r="2.5" fill="#fff" opacity=".6"/></g><g transform="translate(18 18)" fill="#d8303f"><path d="M0 0L-18-10V10zM0 0L18-10V10zM0 0L-9 20L-2 18zM0 0L9 20L2 18z"/><circle r="5" fill="#a81f2e"/></g><g transform="translate(180 18)" fill="#d8303f"><path d="M0 0L-18-10V10zM0 0L18-10V10zM0 0L-9 20L-2 18zM0 0L9 20L2 18z"/><circle r="5" fill="#a81f2e"/></g><g transform="translate(342 18)" fill="#d8303f"><path d="M0 0L-18-10V10zM0 0L18-10V10zM0 0L-9 20L-2 18zM0 0L9 20L2 18z"/><circle r="5" fill="#a81f2e"/></g></svg>
+<p class="tag">LIMITED CHRISTMAS CAMPAIGN</p>
+<h1>Christmas Zone</h1>
+<p class="sub">سجّل، لف العجلة، وافتح صندوق الهدية 🎁</p>
+</header>
 
 <section id="s-reg" class="card">
   <form id="form">
@@ -67,6 +53,7 @@ a.btn{display:block;text-decoration:none;background:#25d366;margin-bottom:12px}
   <a class="btn" id="wa" target="_blank" rel="noopener">ابعت هديتك على واتساب 📲</a>
   <small>اضغط الزرار وبعدين ابعت الرسالة من واتساب.</small>
 </section>
+<footer><span dir="ltr">© Designed by : Karim Elshenawy</span><br>Real Soft House · الخط الساخن 19103</footer>
 </main>
 
 <script>
@@ -178,6 +165,13 @@ function resume() {
 
 try { data = JSON.parse(localStorage.getItem(KEY)); } catch {}
 if (data) resume();
+
+// التلج
+for (let i = 0; i < 70; i++) {
+  const f = document.createElement("i"), size = 2 + Math.random() * 4, time = 7 + Math.random() * 9;
+  f.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;opacity:${.3 + Math.random() * .7};--drift:${rand(80) - 40}px;animation-duration:${time}s;animation-delay:-${Math.random() * time}s`;
+  document.querySelector(".snow").append(f);
+}
 </script>
 </body>
 </html>
