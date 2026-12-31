@@ -56,3 +56,14 @@ footer{font-size:.75rem;opacity:.7;margin-top:18px;line-height:2}
 .snow{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .snow i{position:absolute;top:-10px;background:#fff;border-radius:50%;animation:fall linear infinite}
 @keyframes fall{to{transform:translate(var(--drift),105vh)}}
+
+/* ===== التنقل ===== */
+.card{animation:slide .35s ease}
+@keyframes slide{from{opacity:0;transform:translateX(-24px)}}
+#nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+#back,#fwd{min-width:96px;padding:10px 14px;border-radius:40px;border:1px solid #ffd166;background:#07102e;color:#ffd166;font-weight:700}
+#back:disabled,#fwd:disabled{opacity:.3;cursor:default}
+#dots{display:flex;gap:8px}
+#dots button{width:12px;height:12px;border-radius:12px;border:0;background:#fff;transition:width .3s}
+#dots button:disabled{opacity:.25}
+#dots button.on{width:30px;background:#ffd166}
