@@ -80,9 +80,11 @@ const DEMO_BOXES = DEMO_WHEEL.concat(DEMO_WHEEL.slice(0, 3));
 
 const $ = id => document.getElementById(id);
 const rand = n => Math.floor(Math.random() * n);
+// false = الـ refresh يبدأ من الأول. true = الموبايل يفتكر هديته
+const REMEMBER = false;
 const KEY = "xmas-gift-v2";
 let data;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+const save = () => { if (REMEMBER) try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
 
 async function register(name, phone) {
   if (!API_URL) return { wheel: DEMO_WHEEL, boxes: DEMO_BOXES, wheelIndex: rand(DEMO_WHEEL.length), boxIndex: rand(DEMO_BOXES.length), code: "DEMO" + (1000 + rand(9000)) };
@@ -221,8 +223,9 @@ function lockForm() {
   $("go").textContent = "متابعة 🎁";
 }
 
-try { data = JSON.parse(localStorage.getItem(KEY)); } catch {}
+try { if (REMEMBER) data = JSON.parse(localStorage.getItem(KEY)); else localStorage.removeItem(KEY); } catch {}
 history.replaceState({ i: 0 }, "");
+$("form").reset();
 if (data) {
   lockForm(); drawWheel();
   if (data.spun) {
