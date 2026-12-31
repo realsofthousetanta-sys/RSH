@@ -6,7 +6,7 @@
 <title>Christmas Zone 🎄</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Great+Vibes&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -44,17 +44,21 @@
 <section id="s-boxes" class="card hide">
   <h2>اختار صندوق واحد 🎁</h2>
   <div class="grid" id="grid"></div>
-  <button class="btn hide" id="next">شوف هداياك</button>
+  <button class="btn hide" id="next">اختار هديتك</button>
 </section>
 
 <section id="s-done" class="card hide">
   <h2 id="title">مبروك 🎉</h2>
-  <p class="gift" id="g1"></p>
-  <p class="gift" id="g2"></p>
+  <p id="hint">اختار هدية <b>واحدة</b> بس</p>
+  <button type="button" class="gift" id="g1"></button>
+  <button type="button" class="gift" id="g2"></button>
+  <p class="err" id="chooseErr"></p>
+  <div id="claim" class="hide">
   <p>كود الاستلام</p>
   <p class="code" id="code"></p>
   <a class="btn" id="wa" target="_blank" rel="noopener">ابعت هديتك على واتساب 📲</a>
   <small>اضغط الزرار وبعدين ابعت الرسالة من واتساب.</small>
+  </div>
 </section>
 <nav id="nav">
   <button type="button" id="back">→ رجوع</button>
@@ -74,9 +78,9 @@ const API_URL = "https://script.google.com/macros/s/AKfycbxBmq6VPGVdz6YFInCO4Kva
 const WHATSAPP = "201044374564";
 
 // هدايا الوضع التجريبي فقط (الهدايا الحقيقية بتتعدل من ملف Code.gs)
-const DEMO_WHEEL = ["خصم 500 جنيه على كورس الألماني","عرض 2027","عرض البرونز بـ 1500","عرض الجولد بـ 5000","عرض ICDL بـ 1000","حظ أوفر المرة القادمة"];
+const DEMO_WHEEL = ["خصم 500 جنيه على كورس الألماني","عرض 2027","عرض البرونز بـ 1500","عرض الجولد بـ 5000","عرض ICDL بـ 1000","شهادة AUC بـ 1500","حظ أوفر المرة القادمة"];
 const LOSE = "حظ أوفر المرة القادمة";
-const DEMO_BOXES = DEMO_WHEEL.concat(DEMO_WHEEL.slice(0, 3));
+const DEMO_BOXES = DEMO_WHEEL.concat(DEMO_WHEEL.slice(0, 2));
 
 const $ = id => document.getElementById(id);
 const rand = n => Math.floor(Math.random() * n);
@@ -165,12 +169,41 @@ function revealBoxes() {
 }
 
 function fillDone() {
-  $("g1").textContent = "🎡 " + data.wheel[data.wheelIndex];
-  $("g2").textContent = "🎁 " + data.boxes[data.boxIndex];
+  const prizes = [data.wheel[data.wheelIndex], data.boxes[data.boxIndex]];
+  const chosen = data.chosen ?? null;
+  const lost = prizes.every(p => p === LOSE);
+  [$("g1"), $("g2")].forEach((btn, i) => {
+    btn.textContent = (i ? "🎁 " : "🎡 ") + prizes[i] + (chosen === i ? " ✅" : "");
+    btn.disabled = chosen !== null || prizes[i] === LOSE;
+    btn.classList.toggle("picked", chosen === i);
+    btn.classList.toggle("hide", chosen !== null && chosen !== i);
+    btn.onclick = () => chooseGift(i);
+  });
+  $("title").textContent = lost ? LOSE : "مبروك 🎉";
+  $("hint").classList.toggle("hide", lost || chosen !== null);
+  $("claim").classList.toggle("hide", chosen === null);
+  if (chosen === null) return;
   $("code").textContent = data.code;
-  const msg = `🎄 Christmas Zone\nالاسم: ${data.name}\nالموبايل: ${data.phone}\nهدية العجلة: ${data.wheel[data.wheelIndex]}\nهدية الصندوق: ${data.boxes[data.boxIndex]}\nكود الاستلام: ${data.code}`;
+  const msg = `🎄 Christmas Zone\nالاسم: ${data.name}\nالموبايل: ${data.phone}\nالهدية: ${prizes[chosen]}\nكود الاستلام: ${data.code}`;
   $("wa").href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
-  if (data.wheel[data.wheelIndex] === LOSE && data.boxes[data.boxIndex] === LOSE) $("title").textContent = LOSE;
+}
+
+async function chooseGift(i) {
+  const prize = i ? data.boxes[data.boxIndex] : data.wheel[data.wheelIndex];
+  if (!confirm("تأكيد اختيار: " + prize + "؟\nمش هتقدر تغيره بعد كده.")) return;
+  $("g1").disabled = $("g2").disabled = true;
+  $("chooseErr").textContent = "";
+  try {
+    let chosen = i;
+    if (API_URL) {
+      const res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "choose", phone: data.phone, code: data.code, choice: i }) });
+      const json = await res.json();
+      if (json.error) throw new Error(json.error);
+      chosen = json.chosen;
+    }
+    data.chosen = chosen; save();
+  } catch { $("chooseErr").textContent = "حصلت مشكلة، حاول تاني"; }
+  fillDone();
 }
 
 /* ===== التنقل بين الخطوات ===== */
