@@ -6,7 +6,7 @@
 <title>Christmas Zone 🎄</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Great+Vibes&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -47,18 +47,21 @@
   <button class="btn hide" id="next">اختار هديتك</button>
 </section>
 
-<section id="s-done" class="card hide">
-  <h2 id="title">مبروك 🎉</h2>
-  <p id="hint">اختار هدية <b>واحدة</b> بس</p>
+<section id="s-pick" class="card hide">
+  <h2 id="pickTitle">اختار هديتك 🎁</h2>
+  <p id="hint">طلعلك هديتين، اختار <b>واحدة</b> بس</p>
   <button type="button" class="gift" id="g1"></button>
   <button type="button" class="gift" id="g2"></button>
   <p class="err" id="chooseErr"></p>
-  <div id="claim" class="hide">
+</section>
+
+<section id="s-done" class="card hide">
+  <h2>مبروك 🎉</h2>
+  <p class="gift" id="final"></p>
   <p>كود الاستلام</p>
   <p class="code" id="code"></p>
   <a class="btn" id="wa" target="_blank" rel="noopener">ابعت هديتك على واتساب 📲</a>
   <small>اضغط الزرار وبعدين ابعت الرسالة من واتساب.</small>
-  </div>
 </section>
 <nav id="nav">
   <button type="button" id="back">→ رجوع</button>
@@ -176,13 +179,12 @@ function fillDone() {
     btn.textContent = (i ? "🎁 " : "🎡 ") + prizes[i] + (chosen === i ? " ✅" : "");
     btn.disabled = chosen !== null || prizes[i] === LOSE;
     btn.classList.toggle("picked", chosen === i);
-    btn.classList.toggle("hide", chosen !== null && chosen !== i);
     btn.onclick = () => chooseGift(i);
   });
-  $("title").textContent = lost ? LOSE : "مبروك 🎉";
-  $("hint").classList.toggle("hide", lost || chosen !== null);
-  $("claim").classList.toggle("hide", chosen === null);
+  $("pickTitle").textContent = lost ? LOSE : "اختار هديتك 🎁";
+  $("hint").classList.toggle("hide", lost);
   if (chosen === null) return;
+  $("final").textContent = prizes[chosen];
   $("code").textContent = data.code;
   const msg = `🎄 Christmas Zone\nالاسم: ${data.name}\nالموبايل: ${data.phone}\nالهدية: ${prizes[chosen]}\nكود الاستلام: ${data.code}`;
   $("wa").href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
@@ -203,17 +205,19 @@ async function chooseGift(i) {
     }
     data.chosen = chosen; save();
   } catch { $("chooseErr").textContent = "حصلت مشكلة، حاول تاني"; }
-  fillDone();
+  fillDone(); update();
+  if ((data.chosen ?? null) !== null) go(4);
 }
 
 /* ===== التنقل بين الخطوات ===== */
-const STEPS = ["s-reg", "s-wheel", "s-boxes", "s-done"];
-const NAMES = ["التسجيل", "العجلة", "الصناديق", "هديتك"];
+const STEPS = ["s-reg", "s-wheel", "s-boxes", "s-pick", "s-done"];
+const NAMES = ["التسجيل", "العجلة", "الصناديق", "اختار هديتك", "هديتك"];
 let cur = 0;
-const maxStep = () => !data ? 0 : data.opened ? 3 : data.spun ? 2 : 1;
+const maxStep = () => !data ? 0 : (data.chosen ?? null) !== null ? 4 : data.opened ? 3 : data.spun ? 2 : 1;
 
 function update() {
   STEPS.forEach((s, i) => $(s).classList.toggle("hide", i !== cur));
+  document.body.classList.toggle("focus", cur >= 3); // الاختيار والنتيجة ياخدوا الشاشة لوحدهم
   $("back").disabled = cur === 0;
   $("fwd").disabled = cur >= maxStep();
   [...$("dots").children].forEach((d, i) => {
