@@ -6,7 +6,7 @@
 <title>Christmas Zone 🎄</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Great+Vibes&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -53,6 +53,11 @@
   <a class="btn" id="wa" target="_blank" rel="noopener">ابعت هديتك على واتساب 📲</a>
   <small>اضغط الزرار وبعدين ابعت الرسالة من واتساب.</small>
 </section>
+<nav id="nav">
+  <button type="button" id="back">→ رجوع</button>
+  <div id="dots"></div>
+  <button type="button" id="fwd">التالي ←</button>
+</nav>
 <footer><span dir="ltr">© Designed by : Karim Elshenawy</span><br>Real Soft House · الخط الساخن 19103</footer>
 </main>
 
@@ -68,7 +73,6 @@ const LOSE = "حظ أوفر المرة القادمة";
 const DEMO_BOXES = DEMO_WHEEL.concat(DEMO_WHEEL.slice(0, 3));
 
 const $ = id => document.getElementById(id);
-const show = id => ["s-reg","s-wheel","s-boxes","s-done"].forEach(s => $(s).classList.toggle("hide", s !== id));
 const rand = n => Math.floor(Math.random() * n);
 const KEY = "xmas-gift-v2";
 let data;
@@ -84,12 +88,13 @@ async function register(name, phone) {
 
 $("form").onsubmit = async e => {
   e.preventDefault();
+  if (data) return go(1); // مسجل قبل كده
   const name = $("name").value.trim();
   const phone = $("phone").value.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s/g, "");
   if (name.length < 2) return $("err").textContent = "اكتب اسمك";
   if (!/^01[0125]\d{8}$/.test(phone)) return $("err").textContent = "رقم الموبايل غير صحيح";
   $("go").disabled = true; $("err").textContent = "";
-  try { data = { ...await register(name, phone), name, phone }; save(); resume(); }
+  try { data = { ...await register(name, phone), name, phone }; save(); lockForm(); drawWheel(); go(1); }
   catch { $("err").textContent = "حصلت مشكلة، حاول تاني"; }
   $("go").disabled = false;
 };
@@ -112,59 +117,121 @@ function drawWheel() {
 
 $("spin").onclick = () => {
   $("spin").disabled = true;
-  const slice = 360 / data.wheel.length;
-  $("wheel").style.transform = `rotate(${360 * 6 - (data.wheelIndex + .5) * slice}deg)`;
-  setTimeout(() => {
-    data.spun = true; save();
-    const got = data.wheel[data.wheelIndex];
-    $("wheelMsg").textContent = got === LOSE ? got : "كسبت: " + got;
-    $("wheelMsg").classList.remove("hide");
-    $("spin").textContent = "يلا على الصناديق"; $("spin").disabled = false;
-    $("spin").onclick = () => { drawBoxes(); show("s-boxes"); };
-  }, 5100);
+  $("wheel").style.transform = `rotate(${wheelAngle()}deg)`;
+  setTimeout(() => { data.spun = true; save(); showWheelResult(); update(); }, 5100);
 };
+const wheelAngle = () => 360 * 6 - (data.wheelIndex + .5) * (360 / data.wheel.length);
+
+function showWheelResult() {
+  const got = data.wheel[data.wheelIndex];
+  $("wheelMsg").textContent = got === LOSE ? got : "كسبت: " + got;
+  $("wheelMsg").classList.remove("hide");
+  $("spin").classList.add("hide");
+}
 
 function drawBoxes() {
   $("grid").innerHTML = "";
   for (let i = 0; i < 9; i++) {
     const b = document.createElement("button");
-    b.className = "box"; b.textContent = "🎁"; b.setAttribute("aria-label", "صندوق " + (i + 1));
+    b.type = "button"; b.className = "box"; b.textContent = "🎁"; b.setAttribute("aria-label", "صندوق " + (i + 1));
     b.onclick = () => openBox(i);
     $("grid").append(b);
   }
+  if (data.opened) revealBoxes();
 }
 
 function openBox(picked) {
-  const won = data.boxes[data.boxIndex];
-  const others = data.boxes.filter((_, i) => i !== data.boxIndex).sort(() => Math.random() - .5);
-  data.opened = true; save();
+  data.opened = true; data.picked = picked;
+  $("next").classList.remove("hide");
+  data.others = data.boxes.filter((_, i) => i !== data.boxIndex).sort(() => Math.random() - .5);
+  save(); revealBoxes(); fillDone(); update();
+}
+
+function revealBoxes() {
+  const others = [...data.others];
   [...$("grid").children].forEach((b, i) => {
     b.disabled = true; b.classList.add("open");
-    if (i === picked) { b.textContent = won; b.classList.add("win"); }
+    if (i === data.picked) { b.textContent = data.boxes[data.boxIndex]; b.classList.add("win"); }
     else b.textContent = others.pop();
   });
-  $("next").classList.remove("hide");
 }
-$("next").onclick = () => finish();
 
-function finish() {
+function fillDone() {
   $("g1").textContent = "🎡 " + data.wheel[data.wheelIndex];
   $("g2").textContent = "🎁 " + data.boxes[data.boxIndex];
   $("code").textContent = data.code;
   const msg = `🎄 Christmas Zone\nالاسم: ${data.name}\nالموبايل: ${data.phone}\nهدية العجلة: ${data.wheel[data.wheelIndex]}\nهدية الصندوق: ${data.boxes[data.boxIndex]}\nكود الاستلام: ${data.code}`;
   $("wa").href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`;
   if (data.wheel[data.wheelIndex] === LOSE && data.boxes[data.boxIndex] === LOSE) $("title").textContent = LOSE;
-  show("s-done");
 }
 
-function resume() {
-  if (data.opened) return finish();
-  if (data.spun) { drawBoxes(); return show("s-boxes"); }
-  drawWheel(); show("s-wheel");
+/* ===== التنقل بين الخطوات ===== */
+const STEPS = ["s-reg", "s-wheel", "s-boxes", "s-done"];
+const NAMES = ["التسجيل", "العجلة", "الصناديق", "هديتك"];
+let cur = 0;
+const maxStep = () => !data ? 0 : data.opened ? 3 : data.spun ? 2 : 1;
+
+function update() {
+  STEPS.forEach((s, i) => $(s).classList.toggle("hide", i !== cur));
+  $("back").disabled = cur === 0;
+  $("fwd").disabled = cur >= maxStep();
+  [...$("dots").children].forEach((d, i) => {
+    d.disabled = i > maxStep();
+    d.classList.toggle("on", i === cur);
+  });
+}
+
+function go(i, push = true) {
+  i = Math.max(0, Math.min(i, maxStep()));
+  if (i === cur) return update();
+  cur = i;
+  if (push) history.pushState({ i }, "");
+  update();
+  scrollTo({ top: 0, behavior: "smooth" });
+}
+
+NAMES.forEach((name, i) => {
+  const d = document.createElement("button");
+  d.type = "button"; d.title = name; d.setAttribute("aria-label", name);
+  d.onclick = () => go(i);
+  $("dots").append(d);
+});
+$("back").onclick = () => go(cur - 1);
+$("fwd").onclick = () => go(cur + 1);
+$("next").onclick = () => go(3);
+addEventListener("popstate", e => go(e.state ? e.state.i : 0, false));
+
+// السحب بالصباع (الصفحة عربي: السحب لليمين = التالي)
+let startX, startY;
+addEventListener("touchstart", e => { startX = e.touches[0].clientX; startY = e.touches[0].clientY; }, { passive: true });
+addEventListener("touchend", e => {
+  const dx = e.changedTouches[0].clientX - startX, dy = e.changedTouches[0].clientY - startY;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) go(cur + (dx > 0 ? 1 : -1));
+}, { passive: true });
+
+function lockForm() {
+  $("name").value = data.name; $("phone").value = data.phone;
+  $("name").readOnly = $("phone").readOnly = true;
+  $("go").textContent = "متابعة 🎁";
 }
 
 try { data = JSON.parse(localStorage.getItem(KEY)); } catch {}
-if (data) resume();
+history.replaceState({ i: 0 }, "");
+if (data) {
+  lockForm(); drawWheel();
+  if (data.spun) {
+    $("wheel").style.transition = "none";
+    $("wheel").style.transform = `rotate(${wheelAngle()}deg)`;
+    showWheelResult(); drawBoxes();
+  }
+  if (data.opened) { $("next").classList.remove("hide"); fillDone(); }
+  for (let i = 1; i <= maxStep(); i++) go(i);
+}
+update();
+
+// الصناديق تتجهز أول ما تدخل خطوتها
+const stepWatcher = new MutationObserver(() => { if (data && data.spun && !$("grid").children.length) drawBoxes(); });
+stepWatcher.observe($("s-boxes"), { attributes: true });
 
 // التلج
 for (let i = 0; i < 70; i++) {
